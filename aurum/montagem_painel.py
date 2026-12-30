@@ -11,11 +11,13 @@ log = logging.getLogger(__name__)
 
 
 def ticker_map(tickers: list[str]) -> pd.DataFrame:
-    """Ticker -> CNPJ, a partir do mapeamento já gerado pelo projeto."""
+    """Ticker -> CNPJ: o mapeamento do projeto, corrigido e completado por CNPJ_FILE."""
     mapping = pd.read_parquet(configuracoes.DATA_DIR / "dados_mapeamento" / "mapa_ticker_cnpj_automatizado.parquet")
     mapping["ticker"] = mapping["ticker"].str.replace(".SA", "", regex=False)
     mapping["CNPJ_CIA"] = mapping["CNPJ"].astype(str).str.replace(r"\D", "", regex=True).str.zfill(14)
-    return mapping.loc[mapping["ticker"].isin(tickers), ["ticker", "CNPJ_CIA"]].drop_duplicates("ticker")
+    manual = pd.read_csv(configuracoes.CNPJ_FILE, dtype=str).rename(columns={"cnpj": "CNPJ_CIA"})
+    both = pd.concat([manual, mapping])[["ticker", "CNPJ_CIA"]]  # a tabela manual vem primeiro e vence
+    return both[both["ticker"].isin(tickers)].drop_duplicates("ticker").reset_index(drop=True)
 
 
 def point_in_time(monthly: pd.DataFrame, fund: pd.DataFrame) -> pd.DataFrame:
@@ -37,17 +39,46 @@ def point_in_time(monthly: pd.DataFrame, fund: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_panel() -> pd.DataFrame:
-    """Universo Ibovespa -> preços mensais -> fundamentos -> score -> retorno futuro."""
+    """Universo Ibovespa de hoje -> preços mensais -> fundamentos -> score -> retorno futuro."""
     tickers = universo_ibovespa.load_universe()["ticker"].tolist()
     monthly, _ = precos_mensais.load_monthly_prices(tickers)
     monthly = monthly.merge(ticker_map(tickers), on="ticker", how="inner")
     fund = fundamentos_cvm.build_fundamentals(set(monthly["CNPJ_CIA"]))
-    panel = point_in_time(monthly, fund)
-    # Só meses completos e a partir do início definido.
-    panel = panel[(panel["date"] >= configuracoes.START) & (panel["date"] <= last_full_month(monthly))]
-    panel = score_qualidade.score(panel).sort_values(["ticker", "date"]).reset_index(drop=True)
+    return finish_panel(point_in_time(monthly, fund), last_full_month(monthly))
+
+
+def finish_panel(panel: pd.DataFrame, end: pd.Timestamp, members: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Recorta o período, calcula o score e o retorno do mês seguinte.
+
+    Com `members` (date, ticker), o score compara cada ação só com o universo daquele mês.
+    O retorno futuro é calculado antes do recorte: quem sai do índice continua com retorno.
+    """
+    panel = panel[(panel["date"] >= configuracoes.START) & (panel["date"] <= end)]
+    panel = panel.sort_values(["ticker", "date"]).reset_index(drop=True)
     panel["retorno_futuro"] = next_month_return(panel)
-    return panel
+    if members is not None:
+        members = members.assign(date=members["date"].astype(panel["date"].dtype))
+        panel = panel.merge(members, on=["date", "ticker"], how="inner")
+    return score_qualidade.score(panel).sort_values(["ticker", "date"]).reset_index(drop=True)
+
+
+def build_historical_panels(quotes: pd.DataFrame, members: pd.DataFrame,
+                            end: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(todos os papéis que já fizeram parte, painel com score só dos membros de cada mês).
+
+    Preços são os da B3, só preço (sem dividendos), iguais para quem saiu e quem ficou.
+    """
+    tickers = sorted(set(members["ticker"]) | set(universo_ibovespa.load_universe()["ticker"]))
+    daily = quotes[quotes["ticker"].isin(tickers) & (quotes["close"] > 0)]
+    daily = daily.assign(Volume=daily["volume"] / daily["close"]).rename(columns={"close": "Adj Close"})
+    monthly = pd.concat(
+        [precos_mensais.daily_to_monthly(group, configuracoes.SPLIT_MOVE)
+         .rename_axis("date").reset_index().assign(ticker=ticker)
+         for ticker, group in daily.groupby("ticker")], ignore_index=True)
+    monthly = monthly.merge(ticker_map(tickers), on="ticker", how="inner")
+    everyone = point_in_time(monthly, fundamentos_cvm.build_fundamentals(set(monthly["CNPJ_CIA"])))
+    everyone = everyone[(everyone["date"] >= configuracoes.START) & (everyone["date"] <= end)]
+    return everyone, finish_panel(everyone, end, members)
 
 
 def next_month_return(panel: pd.DataFrame) -> pd.Series:

@@ -159,3 +159,25 @@ def test_universo_de_cada_mes_usa_so_o_passado():
              for d in days if d >= pd.Timestamp("2024-01-01")]
     members = universo_historico.membership(pd.DataFrame(rows), start="2024-01-01")
     assert "NOVA" not in set(members["ticker"])
+
+
+def test_recibo_estrangeiro_fica_fora_do_universo():
+    days = pd.bdate_range("2024-01-02", periods=20)
+    window = pd.DataFrame([{"date": d, "ticker": t, "trades": 10, "volume": 1e6, "close": 10.0}
+                           for d in days for t in ("ABCD3", "TSLA34")])
+    assert universo_historico.select_members(window) == ["ABCD3"]
+
+
+def test_quem_sai_do_indice_mantem_o_retorno_do_mes_seguinte():
+    dates = pd.to_datetime(["2024-01-31", "2024-02-29"])
+    panel = pd.DataFrame([{"date": d, "ticker": "A", "CNPJ_CIA": "1", "financeira": False, "retorno": r,
+                           **{m: 1.0 for m in montagem_painel.configuracoes.WEIGHTS}}
+                          for d, r in zip(dates, [0.1, -0.3])])
+    members = pd.DataFrame({"date": dates[:1], "ticker": "A"})
+    result = montagem_painel.finish_panel(panel, dates[-1], members)
+    assert len(result) == 1 and result["retorno_futuro"].iloc[0] == -0.3
+
+
+def test_tabela_de_cnpj_nao_tem_linha_invalida():
+    table = pd.read_csv(montagem_painel.configuracoes.CNPJ_FILE, dtype=str)
+    assert table["ticker"].is_unique and table["cnpj"].str.fullmatch(r"\d{14}").all()
