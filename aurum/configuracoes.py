@@ -11,6 +11,8 @@ UNIVERSE_FILE = ROOT / "dados" / "universo" / "composicao_ibovespa.csv"
 
 BENCHMARK = "^BVSP"
 START = "2012-01-01"
+# Daqui em diante é período de teste: nenhum peso ou parâmetro é escolhido olhando para ele.
+TEST_START = "2021-01-01"
 
 # Carteira e custos
 TOP_N = 10

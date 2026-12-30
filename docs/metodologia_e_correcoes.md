@@ -9,6 +9,7 @@ As fórmulas estão nos notebooks, junto do código que as usa. Aqui ficam as de
 | TTM subtraía o ano anterior no 1º trimestre | WEG com R$ 2,6 bi de receita em 2023 (correto: R$ 32,5 bi); 26,7% das linhas com receita negativa | `YTD + anual anterior - YTD do ano anterior` |
 | Extrator ignorava `DT_INI_EXERC` | trimestre isolado misturado com acumulado | fica o período mais longo |
 | Dias sem negócio com preço repetido pela fonte | TEND3 com preço "parado" de 2011 a 2017, antes de negociar | dia com volume zero é descartado |
+| Valor reapresentado com a data da primeira entrega | 18% dos balanços foram reapresentados | o número só vale quando aquela versão foi entregue |
 | `bfill()` nos preços | preço inventado antes da abertura de capital | nada é preenchido para trás |
 | União de `M` com `MS` | duas barras por mês | uma barra, no fim do mês |
 | Média e desvio de todo o histórico | score usava informação futura | percentil dentro de cada data |

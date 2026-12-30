@@ -63,6 +63,21 @@ def ttm(frame: pd.DataFrame, column: str) -> pd.Series:
     return pd.Series(result, index=frame.index)
 
 
+def ttm_available_at(frame: pd.DataFrame) -> pd.Series:
+    """Data em que as três peças do TTM já tinham sido entregues (a mais recente delas)."""
+    values = frame.set_index(["CNPJ_CIA", "dt_fim"])["disponivel_em"]
+    cnpj, end = frame["CNPJ_CIA"], frame["dt_fim"]
+    keys = (
+        pd.MultiIndex.from_arrays([cnpj, end - pd.DateOffset(years=1) + pd.offsets.MonthEnd(0)]),
+        pd.MultiIndex.from_arrays([cnpj, pd.to_datetime((end.dt.year - 1).astype(str) + "-12-31")]),
+    )
+    dates = [frame["disponivel_em"]]
+    for key in keys:
+        prior = pd.Series(values.reindex(key).to_numpy(), index=frame.index)
+        dates.append(prior.where(end.dt.month != 12))
+    return pd.concat(dates, axis=1).max(axis=1)
+
+
 def safe_divide(num: pd.Series, den: pd.Series) -> pd.Series:
     """Divisão que devolve NaN quando o denominador é zero ou negativo."""
     return num / den.where(den > 0)
@@ -123,17 +138,18 @@ def build_fundamentals(cnpjs: set[str]) -> pd.DataFrame:
     frame = wide_flow.join(wide_stock, how="inner").reset_index()
     frame["dt_fim"] = pd.to_datetime(frame["DT_FIM_EXERC"])
 
-    # Data da primeira entrega: é quando o mercado passou a conhecer o número.
-    # Ressalva: os valores são os da última versão (reapresentações não são datadas aqui).
+    # O arquivo da CVM só traz os valores da última versão. Por isso o número só vale a partir
+    # da entrega dessa versão: usar a data da primeira entrega seria olhar para o futuro.
     receipts = pd.concat(filed, ignore_index=True)
     receipts["CNPJ_CIA"] = _cnpj(receipts["CNPJ_CIA"])
     receipts["dt_fim"] = pd.to_datetime(receipts["DT_REFER"])
     receipts["disponivel_em"] = pd.to_datetime(receipts["DT_RECEB"])
-    first = receipts.groupby(["CNPJ_CIA", "dt_fim"], as_index=False)["disponivel_em"].min()
-    frame = frame.merge(first, on=["CNPJ_CIA", "dt_fim"], how="inner")
+    latest = receipts.groupby(["CNPJ_CIA", "dt_fim"], as_index=False)["disponivel_em"].max()
+    frame = frame.merge(latest, on=["CNPJ_CIA", "dt_fim"], how="inner")
 
     for column in FLOWS.values():
         frame[f"{column}_ttm"] = ttm(frame, column)
+    frame["disponivel_em"] = ttm_available_at(frame)
     frame["financeira"] = frame["CNPJ_CIA"].isin(set(financial["CNPJ_CIA"]))
     log.info("Fundamentos: %d linhas, %d empresas", len(frame), frame["CNPJ_CIA"].nunique())
     return add_ratios(frame)

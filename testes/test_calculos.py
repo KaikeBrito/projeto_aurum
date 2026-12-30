@@ -123,3 +123,17 @@ def test_sem_dados_a_mensagem_diz_o_que_fazer(tmp_path, monkeypatch):
     monkeypatch.setattr(precos_mensais.configuracoes, "DATA_DIR", tmp_path)
     with pytest.raises(FileNotFoundError, match="AURUM_DATA_DIR"):
         precos_mensais.load_monthly_prices(["ABCD3"])
+
+
+def test_ttm_so_vale_quando_todas_as_pecas_foram_entregues():
+    frame = quarters([10.0, 45.0, 12.0], ["2023-03-31", "2023-12-31", "2024-03-31"])
+    frame["disponivel_em"] = pd.to_datetime(["2023-05-10", "2024-08-01", "2024-05-10"])  # anual reapresentado
+    result = fundamentos_cvm.ttm_available_at(frame)
+    assert result.iloc[2] == pd.Timestamp("2024-08-01")
+    assert result.iloc[1] == pd.Timestamp("2024-08-01")
+
+
+def test_periodo_de_teste_nao_se_mistura():
+    data = pd.Series(1.0, index=pd.date_range("2020-11-30", periods=4, freq="ME"))
+    parts = stats_aurum.split_periods(data, "2021-01-01")
+    assert len(parts["desenvolvimento"]) == 2 and len(parts["teste"]) == 2
