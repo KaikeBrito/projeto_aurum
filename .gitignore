@@ -70,3 +70,6 @@ Thumbs.db
 outputs/
 # A composição do índice é pequena e entra no repositório
 !dados/universo/*.csv
+# baixados sob demanda
+dados/cotahist/
+dados/precos_complementares/

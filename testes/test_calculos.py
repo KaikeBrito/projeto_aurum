@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from aurum import backtest_carteira, fundamentos_cvm, montagem_painel, precos_mensais, score_qualidade, validacao_estatistica
+from aurum import universo_historico
 from aurum import validacao_estatistica as stats_aurum
 
 
@@ -121,6 +122,7 @@ def test_carteira_nao_comeca_sem_nomes_suficientes():
 
 def test_sem_dados_a_mensagem_diz_o_que_fazer(tmp_path, monkeypatch):
     monkeypatch.setattr(precos_mensais.configuracoes, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(precos_mensais.configuracoes, "EXTRA_PRICES_DIR", tmp_path)
     with pytest.raises(FileNotFoundError, match="AURUM_DATA_DIR"):
         precos_mensais.load_monthly_prices(["ABCD3"])
 
@@ -137,3 +139,23 @@ def test_periodo_de_teste_nao_se_mistura():
     data = pd.Series(1.0, index=pd.date_range("2020-11-30", periods=4, freq="ME"))
     parts = stats_aurum.split_periods(data, "2021-01-01")
     assert len(parts["desenvolvimento"]) == 2 and len(parts["teste"]) == 2
+
+
+def test_le_o_layout_da_b3():
+    line = list(" " * 245)
+    for start, text in [(0, "01"), (2, "20240102"), (10, "02"), (12, "ABCD3"), (24, "010"),
+                        (108, "0000000001234"), (147, "00007"), (170, "000000000000500000"), (210, "0000001")]:
+        line[start:start + len(text)] = text
+    row = universo_historico.parse_line("".join(line))
+    assert (row["ticker"], row["close"], row["trades"], row["volume"]) == ("ABCD3", 12.34, 7, 5000.0)
+    line[10:12] = "12"  # fundo imobiliário fica de fora
+    assert universo_historico.parse_line("".join(line)) is None
+
+
+def test_universo_de_cada_mes_usa_so_o_passado():
+    days = pd.bdate_range("2023-01-02", "2024-03-29")
+    rows = [{"date": d, "ticker": t, "trades": 10, "volume": 1e6, "close": 10.0} for d in days for t in ("A", "B")]
+    rows += [{"date": d, "ticker": "NOVA", "trades": 999, "volume": 1e9, "close": 10.0}
+             for d in days if d >= pd.Timestamp("2024-01-01")]
+    members = universo_historico.membership(pd.DataFrame(rows), start="2024-01-01")
+    assert "NOVA" not in set(members["ticker"])

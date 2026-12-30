@@ -57,7 +57,9 @@ def load_monthly_prices(tickers: list[str]) -> tuple[pd.DataFrame, list[str]]:
     """Painel longo (date, ticker, ...) e a lista de tickers sem arquivo de preço."""
     panels, missing = [], []
     for ticker in tickers:
-        path = configuracoes.DATA_DIR / "historical" / f"{ticker}.SA.parquet"
+        path = configuracoes.EXTRA_PRICES_DIR / f"{ticker}.SA.parquet"
+        if not path.exists():
+            path = configuracoes.DATA_DIR / "historical" / f"{ticker}.SA.parquet"
         if not path.exists():
             missing.append(ticker)
             continue

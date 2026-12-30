@@ -9,6 +9,17 @@ DATA_DIR = Path(os.getenv("AURUM_DATA_DIR", ROOT / "dados"))
 OUTPUT_DIR = Path(os.getenv("AURUM_OUTPUT_DIR", ROOT / "outputs"))
 UNIVERSE_FILE = ROOT / "dados" / "universo" / "composicao_ibovespa.csv"
 
+# Preços baixados depois, para papéis que vieram vazios no download original.
+EXTRA_PRICES_DIR = ROOT / "dados" / "precos_complementares"
+COTAHIST_DIR = ROOT / "dados" / "cotahist"
+
+# Regra usada para reconstruir o universo de cada época
+REBALANCE_MONTHS = (1, 5, 9)
+INDEX_COVERAGE = 0.85
+INDEX_PRESENCE = 0.95
+INDEX_MIN_VOLUME_SHARE = 0.001
+SPLIT_MOVE = 0.40
+
 BENCHMARK = "^BVSP"
 START = "2012-01-01"
 # Daqui em diante é período de teste: nenhum peso ou parâmetro é escolhido olhando para ele.
