@@ -1,163 +1,44 @@
+# Aurum
 
----
+Ranking de qualidade e risco para ações do **Ibovespa**, com validação estatística e backtest mensal. Projeto de estudo: **não é recomendação de investimento**.
 
-# 🦁 Laboratório Quantitativo Aurum
+## Resultado (02/2012 a 01/2026)
 
-> **Automated Quality Factor Investing System**
+| Carteira | Retorno ao ano | Volatilidade | Sharpe (rf 11%) | Máx. queda |
+|---|---:|---:|---:|---:|
+| Aurum (10 papéis) | 12,4% | 19,1% | 0,16 | -28% |
+| Universo em pesos iguais | 14,9% | 21,8% | 0,27 | -39% |
+| Ibovespa | 7,8% | 21,2% | -0,03 | -39% |
 
-O **Aurum** é um sistema quantitativo modular projetado para automatizar a análise de ações brasileiras (universo IBRX-100). O projeto combina dados fundamentalistas (Balanços/DRE) com análise de sentimento (NLP de notícias usando RoBERTa) para gerar um indicador proprietário: o **Aurum Quality Score**.
+**Leitura honesta:** o Aurum supera o índice com menos risco, mas perde para comprar o universo inteiro em pesos iguais. A vantagem sobre o Ibovespa não vem da seleção. O IC do score (0,035; t = 2,0) é um sinal fraco, que não passa na correção para vários testes.
 
-Diferente de screeners tradicionais, o Aurum utiliza um motor de **Scoring Multifatorial** que normaliza e pondera métricas financeiras e comportamentais, validando a tese através de simulações históricas (*backtesting*) com filtros de sanidade rigorosos.
+Limitações: a composição do índice é a de hoje (viés de sobrevivência); balanços reapresentados usam os valores da última versão; ALOS3, CXSE3 e VIVA3 estão sem preço.
 
----
-
-## 🧭 Filosofia e Objetivos
-
-### A Tese (Factor Investing)
-
-A estratégia baseia-se na premissa de que o retorno das ações pode ser explicado por fatores observáveis. O Aurum foca no fator **Qualidade (Quality) Ajustada pelo Sentimento**, buscando empresas com:
-
-1. **Alta Rentabilidade** (ROE, ROIC e Margens elevadas).
-2. **Solvência Robusta** (Baixa Alavancagem e Alta Liquidez).
-3. **Estabilidade** (Baixa Volatilidade de preço).
-4. **Sentimento Positivo** (Validação via IA em notícias recentes).
-
-### Objetivos do Sistema
-
-1. **Extração de Alpha:** Identificar assimetrias de risco/retorno ignoradas pela análise manual.
-2. **Automação Data-Driven:** Eliminar o viés emocional humano através de um ranking matemático (0-100).
-3. **Engenharia de Dados Robusta:** Garantir integridade temporal (evitar *look-ahead bias*) no cruzamento de dados de preço e balanços.
-
----
-
-## 🏗️ Arquitetura de Dados (Data Flow)
-
-O sistema opera em um pipeline linear de 5 estágios, culminando na geração do Score Aurum e sua validação.
+## Como funciona
 
 ```mermaid
-flowchart TD
-    %% --- FONTES DE DADOS ---
-    subgraph Sources ["1. Fontes de Dados (Raw)"]
-        direction TB
-        YF[("<b>Yahoo Finance</b><br/>Preços Ajustados")]
-        CVM[("<b>CVM / B3</b><br/>Dados Fundamentalistas")]
-        NEWS[("<b>Google News / MarketAux</b><br/>Manchetes Financeiras")]
-    end
-
-    %% --- PROCESSAMENTO INICIAL ---
-    subgraph Process ["2. Processamento & NLP"]
-        direction TB
-        CleanPrice["<b>Limpeza de Tickers</b><br/>Ajustes de OHLC"]
-        CleanFund["<b>Parser Fundamentalista</b><br/>Cálculo de KPIs (ROE, Dívida)"]
-        NLP["<b>Motor de NLP (RoBERTa)</b><br/>Inferência de Sentimento (-1 a 1)"]
-    end
-
-    %% --- ENGENHARIA DE DADOS ---
-    subgraph Eng ["3. Engenharia & Fusão"]
-        direction TB
-        Lag["<b>Lag Temporal (3 Meses)</b><br/>Ajuste de Data de Balanço"]
-        AggNews["<b>Agregação Mensal</b><br/>Média de Sentimento e Volume"]
-        MasterFile[("<b>AURUM MASTER FEATURES</b><br/>Dataset Unificado (.parquet)")]
-    end
-
-    %% --- INTELIGÊNCIA ---
-    subgraph Scoring ["4. Aurum Scoring Engine"]
-        direction TB
-        Norm["<b>Normalização Sigmoide</b><br/>Tratamento de Escalas"]
-        Weights["<b>Ponderação Multifatorial</b><br/>Rentabilidade (45%), Risco (30%), News (25%)"]
-        FinalDB[("<b>AURUM SCORED HISTORY</b><br/>Score Final (0-100)")]
-    end
-
-    %% --- VALIDAÇÃO ---
-    subgraph Backtest ["5. Validação (Backtrader)"]
-        Sanity["<b>Filtro de Sanidade</b><br/>Remoção de Outliers/Splits"]
-        Strategy["<b>Ranking Strategy</b><br/>Compra Top N / Rebalanceamento"]
-        Results["<b>Resultados</b><br/>Sharpe, Drawdown, ROI"]
-    end
-
-    %% LIGAÇÕES
-    YF --> CleanPrice
-    CVM --> CleanFund
-    NEWS --> NLP
-    
-    CleanPrice & CleanFund & NLP --> Lag & AggNews
-    Lag & AggNews --> MasterFile
-    
-    MasterFile --> Norm
-    Norm --> Weights --> FinalDB
-    
-    FinalDB --> Sanity --> Strategy --> Results
-
+flowchart LR
+    B3[Carteira Ibovespa] --> P[Preços mensais]
+    CVM[CVM: DRE, balanço, data de entrega] --> F[TTM e indicadores]
+    P --> J[Junção ponto no tempo]
+    F --> J --> S[Score por data] --> V[IC e quintis] --> BT[Backtest x Ibovespa]
 ```
 
----
+| Pasta | Conteúdo |
+|---|---|
+| `aurum/core/` | universo, preços, fundamentos, score, estatística, backtest |
+| `notebooks/01` a `05` | análise passo a passo, com as fórmulas |
+| `notebooks/coleta/` | download de CVM, preços e notícias |
+| `notebooks/legado/` | método anterior, só para referência |
+| `tests/` | um teste para cada erro corrigido |
+| `docs/METODOLOGIA.md` | fórmulas, decisões e o que mudou |
 
-## 🛠️ Stack Tecnológico
+## Rodar
 
-O projeto utiliza uma stack moderna focada em performance e manipulação de grandes volumes de dados financeiros.
-
-| Camada | Tecnologias / Bibliotecas |
-| --- | --- |
-| **Linguagem** | `Python 3.10+` |
-| **Armazenamento** | `Parquet` (Apache Arrow) para alta performance de I/O |
-| **Coleta de Dados** | `yfinance`, `GoogleNews`, `MarketAux API` |
-| **Processamento** | `Pandas` (Dataframes), `NumPy` (Cálculo Vetorial) |
-| **Inteligência (NLP)** | `Transformers` (HuggingFace), `RoBERTa` (Modelo de Linguagem) |
-| **Backtesting** | `Backtrader` (Engine de Eventos) |
-| **Visualização** | `Matplotlib` (Gráficos Financeiros) |
-
----
-
-## 🗺️ Roadmap de Desenvolvimento
-
-Status atual do desenvolvimento do projeto:
-
-### Fase 1: Infraestrutura e Dados
-
-* [x] **Setup do Ambiente:** Estrutura de pastas e bibliotecas.
-* [x] **ETL Financeiro:** Coleta e limpeza de preços e fundamentos.
-* [x] **ETL Textual:** Implementação do modelo de NLP (RoBERTa) para análise de notícias.
-
-### Fase 2: Engenharia e Scoring
-
-* [x] **Unificação (Merge):** Criação do dataset mestre com alinhamento temporal (Lag de balanços).
-* [x] **Scoring Engine:** Implementação da classe `AurumScoringSystem` com normalização estatística e pesos dinâmicos.
-
-### Fase 3: Validação
-
-* [x] **Filtro de Sanidade:** Algoritmo para detectar e banir tickers com dados corrompidos (Splits/Grupamentos).
-* [x] **Backtest Engine:** Simulação histórica com rebalanceamento mensal.
-* [ ] **Otimização:** Refinamento de pesos via Machine Learning (Próximo Passo).
-* [ ] **Paper Trading:** Execução simulada em tempo real.
-
----
-
-## 🚀 Como Executar
-
-1. **Instale as dependências:**
 ```bash
-pip install pandas numpy backtrader yfinance torch transformers pyarrow fastparquet
-
+python -m venv .venv && .venv/Scripts/activate
+pip install -r requirements-core.txt
+pytest
 ```
 
-
-2. **Gere o Score Aurum:**
-Execute o motor de scoring para processar os dados brutos e gerar o ranking histórico.
-```bash
-python src/step_08_scoring_engine_final.py
-
-```
-
-
-3. **Rode o Backtest:**
-Execute a simulação para verificar a performance da estratégia.
-```bash
-python src/step_09_backtest_final_verified.py
-
-```
-
-
-
----
-
-*Projeto desenvolvido por Kaike para fins de pesquisa em Finanças Quantitativas.*
+Depois abra os notebooks em ordem. Os dados ficam em `aurum/data/` (ou no caminho de `AURUM_DATA_DIR`) e vêm dos notebooks de coleta.
