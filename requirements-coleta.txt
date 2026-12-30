@@ -1,0 +1,10 @@
+-r requirements.txt
+requests
+tqdm
+rapidfuzz
+feedparser
+beautifulsoup4
+cloudscraper
+vaderSentiment
+torch
+transformers

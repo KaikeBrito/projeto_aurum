@@ -97,3 +97,29 @@ def test_ic_perfeito_quando_o_fator_ordena_o_mes_seguinte():
     ic = stats_aurum.information_coefficient(panel, "fator", min_names=5)
     assert ic.iloc[0] == pytest.approx(1.0)
     assert stats_aurum.ic_summary(pd.Series([0.1, 0.2, 0.3]))["ic_medio"] == pytest.approx(0.2)
+
+
+def test_dia_sem_negocio_nao_cria_historico():
+    daily = pd.DataFrame({"date": pd.bdate_range("2024-03-01", "2024-05-31")})
+    daily["Volume"] = np.where(daily["date"] < "2024-05-01", 0.0, 100.0)
+    daily["Adj Close"] = 10.0
+    assert precos_mensais.daily_to_monthly(daily).index.tolist() == [pd.Timestamp("2024-05-31")]
+
+
+def test_retorno_futuro_nao_pula_buraco():
+    panel = pd.DataFrame({"ticker": "A", "date": pd.to_datetime(["2024-01-31", "2024-02-29", "2024-05-31"]),
+                          "retorno": [0.1, 0.2, 0.3]})
+    result = montagem_painel.next_month_return(panel)
+    assert result.iloc[0] == 0.2 and result.iloc[1:].isna().all()
+
+
+def test_carteira_nao_comeca_sem_nomes_suficientes():
+    panel = pd.DataFrame({"date": pd.Timestamp("2024-01-31"), "ticker": list("ABC"), "CNPJ_CIA": list("123"),
+                          "score": [1.0, 2.0, 3.0], "volume_fin": 1.0})
+    assert backtest_carteira.target_weights(panel).empty
+
+
+def test_sem_dados_a_mensagem_diz_o_que_fazer(tmp_path, monkeypatch):
+    monkeypatch.setattr(precos_mensais.configuracoes, "DATA_DIR", tmp_path)
+    with pytest.raises(FileNotFoundError, match="AURUM_DATA_DIR"):
+        precos_mensais.load_monthly_prices(["ABCD3"])

@@ -12,6 +12,8 @@ def target_weights(panel: pd.DataFrame, top_n: int = configuracoes.TOP_N) -> pd.
     Entre ON e PN fica o de maior volume financeiro.
     """
     eligible = panel.dropna(subset=["score"])
+    # Sem nomes suficientes para montar a carteira, o mês fica de fora.
+    eligible = eligible[eligible.groupby("date")["score"].transform("size") >= configuracoes.TOP_N]
     eligible = eligible.sort_values("volume_fin", ascending=False).drop_duplicates(["date", "CNPJ_CIA"])
     chosen = eligible.sort_values("score", ascending=False).groupby("date").head(top_n)
     weights = chosen.assign(peso=1.0).pivot(index="date", columns="ticker", values="peso").sort_index().fillna(0)
