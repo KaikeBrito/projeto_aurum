@@ -6,13 +6,18 @@ Ranking de qualidade e risco para ações do **Ibovespa**, com validação estat
 
 | Carteira | Retorno ao ano | Volatilidade | Sharpe (rf 11%) | Máx. queda |
 |---|---:|---:|---:|---:|
-| Aurum (10 papéis) | 12,0% | 19,2% | 0,14 | -28% |
-| Universo em pesos iguais | 14,5% | 22,2% | 0,25 | -40% |
+| Aurum (10 papéis) | 13,1% | 19,2% | 0,19 | -28% |
+| Universo em pesos iguais | 14,0% | 21,6% | 0,23 | -38% |
 | Ibovespa | 7,6% | 21,2% | -0,04 | -39% |
 
-**Leitura honesta:** o Aurum supera o índice com menos risco, mas perde para comprar o universo inteiro em pesos iguais. A vantagem sobre o Ibovespa não vem da seleção. O IC do score (0,035; t = 1,96) é um sinal fraco, que não passa na correção para vários testes.
+**Leitura honesta:** o Aurum fica acima do índice com menos risco, mas empata na prática com comprar o universo inteiro em pesos iguais. O sinal do score é instável:
 
-Limitações: a composição do índice é a de hoje (viés de sobrevivência); balanços reapresentados usam os valores da última versão; ALOS3, CXSE3 e VIVA3 estão sem preço.
+| Período | Aurum | Universo | Ibovespa | IC do score |
+|---|---:|---:|---:|---:|
+| Desenvolvimento (até 2020) | 14,7% | 16,4% | 7,0% | 0,026 (t = 1,1) |
+| Teste (2021 em diante) | 10,3% | 9,9% | 8,6% | 0,061 (t = 2,4) |
+
+Limitações: a composição do índice é a de hoje (viés de sobrevivência); balanços reapresentados só valem a partir da entrega da última versão (o valor original não é usado); ALOS3, CXSE3 e VIVA3 estão sem preço.
 
 ## Como funciona
 

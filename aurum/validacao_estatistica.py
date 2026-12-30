@@ -10,6 +10,12 @@ from . import configuracoes
 MONTHS = 12
 
 
+def split_periods(data: pd.Series, test_start: str = configuracoes.TEST_START) -> dict[str, pd.Series]:
+    """Separa uma série datada em desenvolvimento (antes do corte) e teste (a partir dele)."""
+    cut = pd.Timestamp(test_start)
+    return {"desenvolvimento": data[data.index < cut], "teste": data[data.index >= cut]}
+
+
 def information_coefficient(panel: pd.DataFrame, factor: str, target: str = "retorno_futuro",
                             min_names: int = 10) -> pd.Series:
     """IC_t = correlação de Spearman entre o fator em t e o retorno de t a t+1."""
