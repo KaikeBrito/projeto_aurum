@@ -131,7 +131,6 @@ class URLs:
     B3_INDEX_BASE = "https://sistemaswebb3-listados.b3.com.br/indexPage/day/{index}?language=en-us"
 
     # Placeholders de índices
-    IBRX100 = "IBRX100"
     IBOV = "IBOV"
 
     @classmethod

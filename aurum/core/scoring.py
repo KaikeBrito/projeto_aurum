@@ -1,0 +1,52 @@
+"""Score cross-sectional: cada data é comparada só consigo mesma."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from . import settings
+
+
+def percentile_by_date(panel: pd.DataFrame, column: str, direction: int = 1) -> pd.Series:
+    """Posição percentual (0 a 100) entre as empresas da mesma data.
+
+    s = 100 * (posto - 0,5) / N. Com direction=-1, menor valor recebe nota maior.
+    O posto dispensa winsorização: um outlier vale no máximo o primeiro lugar.
+    """
+    values = panel[column] * direction
+    grouped = values.groupby(panel["date"])
+    return 100 * (grouped.rank() - 0.5) / grouped.transform("count")
+
+
+def zscore_by_date(panel: pd.DataFrame, column: str, limit: float = settings.WINSOR) -> pd.Series:
+    """z = (x_winsorizado - média da data) / desvio da data."""
+    def standardize(values: pd.Series) -> pd.Series:
+        clipped = values.clip(values.quantile(limit), values.quantile(1 - limit))
+        std = clipped.std()
+        return (clipped - clipped.mean()) / std if std > 0 else clipped * 0.0
+
+    return panel.groupby("date")[column].transform(standardize)
+
+
+def score(panel: pd.DataFrame, weights: dict[str, tuple[float, int]] | None = None,
+          min_metrics: int = settings.MIN_METRICS) -> pd.DataFrame:
+    """Score = soma(peso * percentil) / soma(pesos presentes).
+
+    Métrica ausente não vira 50: o peso é redistribuído entre as que existem.
+    Com menos de `min_metrics` métricas, a empresa fica sem score naquela data.
+    A nota é o quintil do score dentro da data (A = 20% melhores).
+    """
+    weights = weights or settings.WEIGHTS
+    out = panel.copy()
+    parts = pd.DataFrame({m: percentile_by_date(out, m, d) for m, (_, d) in weights.items()})
+    w = pd.Series({m: weight for m, (weight, _) in weights.items()})
+    available = parts.notna()
+    total = available.mul(w).sum(axis=1)
+    financial = out["financeira"].fillna(False).astype(bool) if "financeira" in out else False
+    required = np.where(financial, min(min_metrics, settings.MIN_METRICS_FINANCIAL), min_metrics)
+    out["score"] = (parts.fillna(0).mul(w).sum(axis=1) / total).where(available.sum(axis=1) >= required)
+    out["n_metricas"] = available.sum(axis=1)
+    pct = out.groupby("date")["score"].rank(pct=True)
+    out["nota"] = np.select([pct > 0.8, pct > 0.6, pct > 0.4, pct > 0.2, pct > 0],
+                            ["A", "B", "C", "D", "E"], default="")
+    return out

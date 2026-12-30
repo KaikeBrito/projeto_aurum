@@ -65,3 +65,8 @@ __pypackages__/
 # Arquivos de backup do sistema operacional
 .DS_Store
 Thumbs.db
+
+# Saídas geradas pelo pipeline
+outputs/
+# A composição do índice é pequena e entra no repositório
+!data_universo/*.csv
