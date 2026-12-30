@@ -12,6 +12,9 @@ UNIVERSE_FILE = ROOT / "dados" / "universo" / "composicao_ibovespa.csv"
 # Preços baixados depois, para papéis que vieram vazios no download original.
 EXTRA_PRICES_DIR = ROOT / "dados" / "precos_complementares"
 COTAHIST_DIR = ROOT / "dados" / "cotahist"
+# Correções do mapeamento automático e códigos de empresas que mudaram de nome ou saíram da bolsa.
+CNPJ_FILE = ROOT / "dados" / "universo" / "cnpj_por_codigo.csv"
+BDR_SUFFIXES = ("31", "32", "33", "34", "35", "39")  # recibos de empresas estrangeiras
 
 # Regra usada para reconstruir o universo de cada época
 REBALANCE_MONTHS = (1, 5, 9)

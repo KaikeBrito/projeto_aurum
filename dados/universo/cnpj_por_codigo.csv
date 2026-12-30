@@ -1,0 +1,79 @@
+ticker,cnpj,empresa,motivo
+CYRE3,73178600000118,Cyrela,correcao
+EZTC3,08312229000173,EZTEC,correcao
+ISAE4,02998611000104,ISA Energia,correcao
+LWSA3,02351877000152,Locaweb,correcao
+MULT3,07816890000153,Multiplan,correcao
+YDUQ3,08807432000110,Yduqs,correcao
+AEDU3,04310392000146,Anhanguera,codigo antigo
+ALLL3,02387241000160,ALL América Latina Logística,codigo antigo
+ALSO3,05878397000132,Aliansce Sonae,codigo antigo
+AMBV4,02808708000107,Ambev (antiga),codigo antigo
+AMER3,00776574000156,Americanas,codigo antigo
+ARTR3,02919555000167,Arteris,codigo antigo
+ARZZ3,16590234000176,Arezzo,codigo antigo
+AZUL4,09305994000129,Azul,codigo antigo
+BBTG11,30306294000145,BTG Pactual,codigo antigo
+BIDI11,00416968000101,Banco Inter,codigo antigo
+BIDI4,00416968000101,Banco Inter,codigo antigo
+BISA3,07700557000184,Brookfield Incorporações,codigo antigo
+BPAN4,59285411000113,Banco Pan,codigo antigo
+BRDT3,34274233000102,BR Distribuidora,codigo antigo
+BRFS3,01838723000127,BRF,codigo antigo
+BRML3,06977745000191,BR Malls,codigo antigo
+BRPR3,06977751000149,BR Properties,codigo antigo
+BTOW3,00776574000156,B2W,codigo antigo
+BVMF3,09346601000125,BM&FBovespa,codigo antigo
+CCRO3,02846056000197,CCR,codigo antigo
+CESP6,60933603000178,CESP,codigo antigo
+CIEL3,01027058000191,Cielo,codigo antigo
+CRFB3,75315333000109,Carrefour Brasil,codigo antigo
+CRUZ3,33009911000139,Souza Cruz,codigo antigo
+CTIP3,09358105000191,Cetip,codigo antigo
+DASA3,61486650000183,Dasa,codigo antigo
+DTEX3,97837181000147,Duratex,codigo antigo
+ELET3,00001180000126,Eletrobras,codigo antigo
+ELET6,00001180000126,Eletrobras,codigo antigo
+ELPL4,61695227000193,Eletropaulo,codigo antigo
+EMBR3,07689002000189,Embraer,codigo antigo
+ENBR3,03983431000103,EDP Brasil,codigo antigo
+ESTC3,08807432000110,Estácio,codigo antigo
+FIBR3,60643228000121,Fibria,codigo antigo
+GNDI3,19853511000184,NotreDame Intermédica,codigo antigo
+GOLL4,06164253000187,Gol,codigo antigo
+HGTX3,78876950000171,Cia Hering,codigo antigo
+HRTP3,10629105000168,HRT,codigo antigo
+IGTA3,51218147000193,Iguatemi Shopping,codigo antigo
+JBSS3,02916265000160,JBS,codigo antigo
+KROT3,02800026000140,Kroton,codigo antigo
+LAME3,33014556000196,Lojas Americanas,codigo antigo
+LAME4,33014556000196,Lojas Americanas,codigo antigo
+LCAM3,04437534000130,Locamerica,codigo antigo
+LIGT3,03378521000175,Light,codigo antigo
+LINX3,06948969000175,Linx,codigo antigo
+LLXL3,08741499000108,LLX,codigo antigo
+MMXM3,02762115000149,MMX,codigo antigo
+MNDL4,88610191000154,Mundial,codigo antigo
+MRFG3,03853896000140,Marfrig,codigo antigo
+NTCO3,32785497000197,Natura &Co,codigo antigo
+OGXP3,07957093000196,OGX,codigo antigo
+OIBR4,76535764000143,Oi,codigo antigo
+PDGR3,02950811000189,PDG,codigo antigo
+PETZ3,18328118000109,Petz,codigo antigo
+RDCD3,01425787000104,Redecard,codigo antigo
+RRRP3,12091809000155,3R Petroleum,codigo antigo
+RSID3,61065751000180,Rossi,codigo antigo
+RUMO3,71550388000142,Rumo Logística,codigo antigo
+SMLE3,15912764000120,Smiles,codigo antigo
+SMLS3,05730375000120,Smiles Fidelidade,codigo antigo
+SOMA3,10285590000108,Grupo Soma,codigo antigo
+STBP3,02762121000104,Santos Brasil,codigo antigo
+SULA11,29978814000187,SulAmérica,codigo antigo
+TAMM4,01832635000118,TAM,codigo antigo
+TBLE3,02474103000119,Tractebel,codigo antigo
+TIMP3,02558115000121,TIM Participações,codigo antigo
+TNLP4,02558134000158,Tele Norte Leste,codigo antigo
+TRPL4,02998611000104,Transmissão Paulista,codigo antigo
+VIIA3,33041260065290,Via,codigo antigo
+VVAR11,33041260065290,Via Varejo,codigo antigo
+VVAR3,33041260065290,Via Varejo,codigo antigo

@@ -56,6 +56,7 @@ def select_members(window: pd.DataFrame) -> list[str]:
     Entram os maiores IN até somar 85%, com presença em 95% dos pregões, ao menos 0,1% do
     volume e preço médio a partir de R$ 1.
     """
+    window = window[~window["ticker"].str.endswith(configuracoes.BDR_SUFFIXES)]
     sessions = window["date"].nunique()
     stocks = window.groupby("ticker").agg(
         trades=("trades", "sum"), volume=("volume", "sum"), days=("date", "nunique"), price=("close", "mean"))

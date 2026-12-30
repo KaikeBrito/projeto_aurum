@@ -11,11 +11,11 @@ from . import configuracoes
 log = logging.getLogger(__name__)
 
 
-def daily_to_monthly(daily: pd.DataFrame) -> pd.DataFrame:
+def daily_to_monthly(daily: pd.DataFrame, max_move: float = configuracoes.MAX_DAILY_MOVE) -> pd.DataFrame:
     """Converte uma série diária (date, Adj Close, Volume) em barras de fim de mês.
 
     O retorno mensal é o produto dos retornos diários válidos; um salto diário
-    acima de MAX_DAILY_MOVE (erro de ajuste) é zerado, sem excluir o papel inteiro.
+    acima de `max_move` (erro de ajuste) é zerado, sem excluir o papel inteiro.
     A volatilidade é o desvio-padrão amostral dos últimos VOL_WINDOW retornos, anualizado.
     """
     frame = daily.dropna(subset=["Adj Close"]).sort_values("date").drop_duplicates("date")
@@ -23,7 +23,7 @@ def daily_to_monthly(daily: pd.DataFrame) -> pd.DataFrame:
     frame = frame[frame["Volume"] > 0]
     frame = frame.set_index(pd.to_datetime(frame["date"]))
     returns = frame["Adj Close"].pct_change()
-    bad = returns.abs() > configuracoes.MAX_DAILY_MOVE
+    bad = returns.abs() > max_move
     clean = returns.mask(bad)
     vol = clean.rolling(configuracoes.VOL_WINDOW, min_periods=configuracoes.VOL_MIN_OBS).std() * np.sqrt(252)
     monthly = pd.DataFrame(
