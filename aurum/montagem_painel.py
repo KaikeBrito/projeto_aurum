@@ -46,8 +46,15 @@ def build_panel() -> pd.DataFrame:
     # Só meses completos e a partir do início definido.
     panel = panel[(panel["date"] >= configuracoes.START) & (panel["date"] <= last_full_month(monthly))]
     panel = score_qualidade.score(panel).sort_values(["ticker", "date"]).reset_index(drop=True)
-    panel["retorno_futuro"] = panel.groupby("ticker")["retorno"].shift(-1)
+    panel["retorno_futuro"] = next_month_return(panel)
     return panel
+
+
+def next_month_return(panel: pd.DataFrame) -> pd.Series:
+    """Retorno do mês de calendário seguinte; vazio quando há um buraco na série."""
+    by_ticker = panel.groupby("ticker")
+    consecutive = by_ticker["date"].shift(-1) == panel["date"] + pd.offsets.MonthEnd(1)
+    return by_ticker["retorno"].shift(-1).where(consecutive)
 
 
 def last_full_month(monthly: pd.DataFrame) -> pd.Timestamp:

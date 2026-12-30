@@ -19,6 +19,8 @@ def daily_to_monthly(daily: pd.DataFrame) -> pd.DataFrame:
     A volatilidade é o desvio-padrão amostral dos últimos VOL_WINDOW retornos, anualizado.
     """
     frame = daily.dropna(subset=["Adj Close"]).sort_values("date").drop_duplicates("date")
+    # Dia sem negócio (volume zero) é preço repetido pela fonte, às vezes por anos antes da estreia.
+    frame = frame[frame["Volume"] > 0]
     frame = frame.set_index(pd.to_datetime(frame["date"]))
     returns = frame["Adj Close"].pct_change()
     bad = returns.abs() > configuracoes.MAX_DAILY_MOVE
@@ -67,4 +69,9 @@ def load_monthly_prices(tickers: list[str]) -> tuple[pd.DataFrame, list[str]]:
         panels.append(monthly.assign(ticker=ticker))
     if missing:
         log.warning("Sem preço (arquivo ausente ou vazio): %s", ", ".join(missing))
+    if not panels:
+        raise FileNotFoundError(
+            f"Nenhum preço em {configuracoes.DATA_DIR / 'historical'}. Rode os notebooks de "
+            "notebooks/coleta/ ou aponte AURUM_DATA_DIR para a pasta que já tem os dados."
+        )
     return pd.concat(panels, ignore_index=True), missing
