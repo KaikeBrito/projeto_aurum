@@ -24,21 +24,33 @@ flowchart LR
     F --> J --> S[Score por data] --> V[IC e quintis] --> BT[Backtest x Ibovespa]
 ```
 
-| Pasta | Conteúdo |
-|---|---|
-| `aurum/core/` | universo, preços, fundamentos, score, estatística, backtest |
-| `notebooks/01` a `05` | análise passo a passo, com as fórmulas |
-| `notebooks/coleta/` | download de CVM, preços e notícias |
-| `notebooks/legado/` | método anterior, só para referência |
-| `tests/` | um teste para cada erro corrigido |
-| `docs/METODOLOGIA.md` | fórmulas, decisões e o que mudou |
+```
+aurum/                            cálculos (um arquivo por assunto)
+  configuracoes.py                pesos, custos, caminhos
+  universo_ibovespa.py            quais ações entram
+  precos_mensais.py               preço diário vira retorno e volatilidade mensais
+  fundamentos_cvm.py              balanços, últimos 12 meses e indicadores
+  montagem_painel.py              junta preço e balanço na data certa
+  score_qualidade.py              nota de cada ação
+  validacao_estatistica.py        IC, quintis, Sharpe, queda máxima
+  backtest_carteira.py            simulação da carteira
+notebooks/
+  analise/        01 a 05         leia e rode nesta ordem, com as fórmulas
+  coleta/         01 a 09         baixam os dados
+  versao_antiga/  00 a 11         método anterior, só para consulta
+dados/
+  universo/                       composição do Ibovespa
+  cvm/zip/                        balanços originais da CVM
+testes/                           um teste para cada erro corrigido
+docs/metodologia_e_correcoes.md   decisões e o que mudou
+```
 
 ## Rodar
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate
-pip install -r requirements-core.txt
+pip install -r requirements.txt
 pytest
 ```
 
-Depois abra os notebooks em ordem. Os dados ficam em `aurum/data/` (ou no caminho de `AURUM_DATA_DIR`) e vêm dos notebooks de coleta.
+Depois abra os notebooks de `notebooks/analise/` em ordem. Os dados ficam em `dados/` (ou no caminho de `AURUM_DATA_DIR`) e vêm dos notebooks de coleta.

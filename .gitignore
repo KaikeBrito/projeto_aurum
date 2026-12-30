@@ -69,4 +69,4 @@ Thumbs.db
 # Saídas geradas pelo pipeline
 outputs/
 # A composição do índice é pequena e entra no repositório
-!data_universo/*.csv
+!dados/universo/*.csv
