@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 
+import numpy as np
 import pandas as pd
 
 from . import fundamentos_cvm, precos_mensais, score_qualidade, configuracoes, universo_ibovespa
@@ -53,8 +54,10 @@ def finish_panel(panel: pd.DataFrame, end: pd.Timestamp, members: pd.DataFrame |
     Com `members` (date, ticker), o score compara cada ação só com o universo daquele mês.
     O retorno futuro é calculado antes do recorte: quem sai do índice continua com retorno.
     """
-    panel = panel[(panel["date"] >= configuracoes.START) & (panel["date"] <= end)]
+    # Momentum é calculado antes do recorte, para já existir nos primeiros meses do período.
     panel = panel.sort_values(["ticker", "date"]).reset_index(drop=True)
+    panel["momentum"] = momentum(panel)
+    panel = panel[(panel["date"] >= configuracoes.START) & (panel["date"] <= end)].reset_index(drop=True)
     panel["retorno_futuro"] = next_month_return(panel)
     if members is not None:
         members = members.assign(date=members["date"].astype(panel["date"].dtype))
@@ -76,9 +79,21 @@ def build_historical_panels(quotes: pd.DataFrame, members: pd.DataFrame,
          .rename_axis("date").reset_index().assign(ticker=ticker)
          for ticker, group in daily.groupby("ticker")], ignore_index=True)
     monthly = monthly.merge(ticker_map(tickers), on="ticker", how="inner")
-    everyone = point_in_time(monthly, fundamentos_cvm.build_fundamentals(set(monthly["CNPJ_CIA"])))
+    fund = fundamentos_cvm.build_fundamentals(set(monthly["CNPJ_CIA"]))
+    everyone = point_in_time(monthly, fund)
     everyone = everyone[(everyone["date"] >= configuracoes.START) & (everyone["date"] <= end)]
-    return everyone, finish_panel(everyone, end, members)
+    return everyone, finish_panel(point_in_time(monthly, fund), end, members)
+
+
+def momentum(panel: pd.DataFrame, months: int = configuracoes.MOMENTUM_MONTHS,
+             skip: int = configuracoes.MOMENTUM_SKIP) -> pd.Series:
+    """M_t = prod(1 + r) - 1 dos meses t-11 até t-1; vazio se faltar algum mês de calendário."""
+    wide = panel.pivot(index="date", columns="ticker", values="retorno")
+    wide = wide.reindex(pd.date_range(wide.index.min(), wide.index.max(), freq="ME"))
+    window = months - skip
+    result = np.expm1(np.log1p(wide).shift(skip).rolling(window, min_periods=window).sum())
+    keys = pd.MultiIndex.from_frame(panel[["date", "ticker"]])
+    return pd.Series(result.stack().reindex(keys).to_numpy(), index=panel.index)
 
 
 def next_month_return(panel: pd.DataFrame) -> pd.Series:

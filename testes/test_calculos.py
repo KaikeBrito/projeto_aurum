@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from aurum import backtest_carteira, fundamentos_cvm, montagem_painel, precos_mensais, score_qualidade, validacao_estatistica
-from aurum import universo_historico
+from aurum import fator_valor, universo_historico
 from aurum import validacao_estatistica as stats_aurum
 
 
@@ -181,3 +181,56 @@ def test_quem_sai_do_indice_mantem_o_retorno_do_mes_seguinte():
 def test_tabela_de_cnpj_nao_tem_linha_invalida():
     table = pd.read_csv(montagem_painel.configuracoes.CNPJ_FILE, dtype=str)
     assert table["ticker"].is_unique and table["cnpj"].str.fullmatch(r"\d{14}").all()
+
+
+def test_momentum_pula_o_mes_recente_e_nao_usa_o_futuro():
+    dates = pd.date_range("2020-01-31", periods=14, freq="ME")
+    returns = [0.01] * 14
+    returns[11], returns[12] = 0.50, 0.50  # mês t e futuro: não podem entrar em M_t
+    panel = pd.DataFrame({"date": dates, "ticker": "AAAA3", "retorno": returns})
+    result = montagem_painel.momentum(panel)
+    assert result.iloc[:11].isna().all()
+    assert result.iloc[11] == pytest.approx(1.01 ** 11 - 1)
+
+
+def test_momentum_fica_vazio_com_buraco_na_serie():
+    dates = pd.date_range("2020-01-31", periods=14, freq="ME")
+    panel = pd.DataFrame({"date": dates, "ticker": "AAAA3", "retorno": 0.01}).drop(index=5)
+    other = pd.DataFrame({"date": dates, "ticker": "BBBB3", "retorno": 0.01})
+    both = pd.concat([panel, other], ignore_index=True)
+    result = montagem_painel.momentum(both)
+    assert result[(both["ticker"] == "AAAA3")].isna().all()
+
+
+def test_nota_combinada_exige_todos_os_blocos():
+    panel = pd.DataFrame({"date": "2020-01-31", "score": [10.0, 90.0, 50.0], "momentum": [0.3, 0.1, np.nan]})
+    result = score_qualidade.combine_blocks(panel, {"score": (2 / 3, 1), "momentum": (1 / 3, 1)})
+    assert result.isna().tolist() == [False, False, True]
+    assert result.iloc[1] > result.iloc[0]
+
+
+def capital(year, approval, on, pn=0, kind="Capital Integralizado"):
+    return {"CNPJ_Companhia": "00.000.000/0000-01", "Tipo_Capital": kind, "Data_Autorizacao_Aprovacao": approval,
+            "Versao": "1", "Quantidade_Acoes_Ordinarias": str(on), "Quantidade_Acoes_Preferenciais": str(pn), "ano": year}
+
+
+def test_acoes_revisadas_depois_nao_voltam_no_tempo():
+    raw = pd.DataFrame([capital(2012, "2011-03-01", 100), capital(2015, "2011-03-01", 90)])
+    history = fator_valor.share_history(raw)
+    assert history["conhecido_em"].tolist() == [pd.Timestamp("2011-03-01"), pd.Timestamp("2015-12-31")]
+
+
+def test_valor_de_mercado_soma_classes_e_ignora_o_preco_da_unit():
+    day = pd.Timestamp("2020-01-30")
+    quotes = pd.DataFrame({"date": day, "ticker": ["AAAA3", "AAAA4", "AAAA11"], "close": [10.0, 12.0, 34.0], "volume": 1.0})
+    shares = fator_valor.share_history(pd.DataFrame([capital(2019, "2019-05-01", 100, 50)]))
+    panel = pd.DataFrame({"date": [pd.Timestamp("2020-01-31")], "ticker": ["AAAA11"], "CNPJ_CIA": ["00000000000001"]})
+    assert fator_valor.market_value(panel, quotes, shares).iloc[0] == 10 * 100 + 12 * 50
+
+
+def test_valor_de_mercado_fora_de_sincronia_com_o_preco_fica_vazio():
+    panel = pd.DataFrame({"date": pd.date_range("2020-01-31", periods=4, freq="ME"), "ticker": "AAAA3",
+                          "retorno": [0.0, 0.0, 0.1, 0.0]})
+    value = pd.Series([1000.0, 20.0, 1100.0, 1100.0])  # no 2º mês as ações mudaram antes do preço
+    result = fator_valor.drop_unsynced(panel, value)
+    assert result.isna().tolist() == [False, True, False, False]

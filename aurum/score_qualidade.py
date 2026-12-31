@@ -50,3 +50,13 @@ def score(panel: pd.DataFrame, weights: dict[str, tuple[float, int]] | None = No
     out["nota"] = np.select([pct > 0.8, pct > 0.6, pct > 0.4, pct > 0.2, pct > 0],
                             ["A", "B", "C", "D", "E"], default="")
     return out
+
+
+def combine_blocks(panel: pd.DataFrame, blocks: dict[str, tuple[float, int]]) -> pd.Series:
+    """Nota final = soma(peso * percentil do bloco na data).
+
+    Só recebe nota quem tem todos os blocos: sem histórico para o momentum, fica de fora.
+    """
+    parts = pd.DataFrame({name: percentile_by_date(panel, name, d) for name, (_, d) in blocks.items()})
+    weights = pd.Series({name: w for name, (w, _) in blocks.items()})
+    return parts.mul(weights).sum(axis=1, min_count=len(blocks)) / weights.sum()
