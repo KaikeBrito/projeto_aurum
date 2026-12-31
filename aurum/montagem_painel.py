@@ -65,20 +65,23 @@ def finish_panel(panel: pd.DataFrame, end: pd.Timestamp, members: pd.DataFrame |
     return score_qualidade.score(panel).sort_values(["ticker", "date"]).reset_index(drop=True)
 
 
-def build_historical_panels(quotes: pd.DataFrame, members: pd.DataFrame,
-                            end: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_historical_panels(quotes: pd.DataFrame, members: pd.DataFrame, end: pd.Timestamp,
+                            mapping: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(todos os papéis que já fizeram parte, painel com score só dos membros de cada mês).
 
     Preços são os da B3, só preço (sem dividendos), iguais para quem saiu e quem ficou.
     """
-    tickers = sorted(set(members["ticker"]) | set(universo_ibovespa.load_universe()["ticker"]))
+    tickers = sorted(set(members["ticker"]))
+    if mapping is None:
+        tickers = sorted(set(tickers) | set(universo_ibovespa.load_universe()["ticker"]))
+        mapping = ticker_map(tickers)
     daily = quotes[quotes["ticker"].isin(tickers) & (quotes["close"] > 0)]
     daily = daily.assign(Volume=daily["volume"] / daily["close"]).rename(columns={"close": "Adj Close"})
     monthly = pd.concat(
         [precos_mensais.daily_to_monthly(group, configuracoes.SPLIT_MOVE)
          .rename_axis("date").reset_index().assign(ticker=ticker)
          for ticker, group in daily.groupby("ticker")], ignore_index=True)
-    monthly = monthly.merge(ticker_map(tickers), on="ticker", how="inner")
+    monthly = monthly.merge(mapping, on="ticker", how="inner")
     fund = fundamentos_cvm.build_fundamentals(set(monthly["CNPJ_CIA"]))
     everyone = point_in_time(monthly, fund)
     everyone = everyone[(everyone["date"] >= configuracoes.START) & (everyone["date"] <= end)]

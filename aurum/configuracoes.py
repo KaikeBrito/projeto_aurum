@@ -60,6 +60,21 @@ COMPLEMENTARY_TICKERS = ["ALOS3", "CXSE3", "VIVA3"]  # vieram vazios no download
 BLOCKS_COMPLETE: dict[str, tuple[float, int]] = {
     "qualidade": (0.30, 1), "valor": (0.30, 1), "momentum": (0.30, 1), "recompra": (0.10, 1)}
 
+FCA_DIR = DATA_DIR / "cvm" / "fca"  # Formulário Cadastral: código de negociação de cada empresa
+NEFIN_FILE = DATA_DIR / "nefin" / "nefin_factors.csv"  # fatores brasileiros (NEFIN/FEA-USP)
+# Universo amplo: liquidez mínima, medida nos 12 meses anteriores a cada rebalanceamento
+WIDE_PRESENCE = 0.80             # fração dos pregões com negócio
+WIDE_MIN_DAILY_VOLUME = 1_000_000.0  # mediana diária, em reais
+
+WIDE_SLIPPAGE_BPS = 25.0         # ações menos negociadas custam mais para comprar e vender
+NEWEY_WEST_LAGS = 6
+
+# Estruturas de carteira alternativas (docs/pre_registro_rodada_4.md)
+BROAD_TOP_N = 25
+BROAD_SECTOR_CAP = 0.30
+BROAD_BUFFER = 40                  # quem segue entre os 40 primeiros não é vendido
+QUARTER_MONTHS = (3, 6, 9, 12)
+
 # Pesos do score: métrica -> (peso, direção)
 WEIGHTS: dict[str, tuple[float, int]] = {
     "roic": (0.20, 1),

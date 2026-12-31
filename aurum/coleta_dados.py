@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 
 CVM = "https://dados.cvm.gov.br/dados/CIA_ABERTA"
 B3 = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist"
+NEFIN = "https://nefin.com.br/nefindata/risk-factors/nefin_factors.csv"
 FIRST_YEAR = 2011
 
 
@@ -30,6 +31,9 @@ def sources(today: date | None = None) -> pd.DataFrame:
                      configuracoes.IPE_DIR / f"ipe_cia_aberta_{y}.zip", fresh))
         rows.append(("cotahist", f"{B3}/COTAHIST_A{y}.ZIP",
                      configuracoes.COTAHIST_DIR / f"COTAHIST_A{y}.ZIP", y == year))
+        rows.append(("fca", f"{CVM}/DOC/FCA/DADOS/fca_cia_aberta_{y}.zip",
+                     configuracoes.FCA_DIR / f"fca_cia_aberta_{y}.zip", fresh))
+    rows.append(("nefin", NEFIN, configuracoes.NEFIN_FILE, True))
     return pd.DataFrame(rows, columns=["fonte", "url", "destino", "atualizar"])
 
 
