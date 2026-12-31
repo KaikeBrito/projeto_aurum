@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from aurum import backtest_carteira, fundamentos_cvm, montagem_painel, precos_mensais, score_qualidade, validacao_estatistica
-from aurum import coleta_dados, etl, score_completo, acompanhamento, dividendos, eventos_ipe, fator_valor, universo_historico
+from aurum import atribuicao, universo_amplo, fatores, coleta_dados, etl, score_completo, acompanhamento, dividendos, eventos_ipe, fator_valor, universo_historico
 from aurum import validacao_estatistica as stats_aurum
 from aurum import configuracoes
 
@@ -298,3 +298,49 @@ def test_etl_reprova_cnpj_mal_formado():
 def test_score_completo_usa_os_quatro_blocos_e_nao_mexe_no_original():
     assert set(configuracoes.BLOCKS_COMPLETE) == {"qualidade", "valor", "momentum", "recompra"}
     assert sum(w for w, _ in configuracoes.BLOCKS_COMPLETE.values()) == pytest.approx(1.0)
+
+
+def test_quintil_datado_no_mes_do_retorno_e_sem_o_ultimo_sinal():
+    dates = pd.to_datetime(["2020-01-31", "2020-02-29"])
+    panel = pd.concat([pd.DataFrame({"date": d, "x": range(10), "retorno_futuro": [i / 100 for i in range(10)]})
+                       for d in dates], ignore_index=True)
+    result = fatores.quintiles(panel, "x")
+    assert result.index.tolist() == [pd.Timestamp("2020-02-29")]
+    assert result.iloc[0][5] > result.iloc[0][1]
+
+
+def test_regressao_recupera_alfa_e_beta_conhecidos():
+    rng = np.random.default_rng(1)
+    index = pd.date_range("2015-01-31", periods=120, freq="ME")
+    factors = pd.DataFrame(rng.normal(0, 0.04, (120, 5)), index=index, columns=list(atribuicao.FACTORS.values()))
+    factors["Risk_Free"] = 0.008
+    returns = factors["Risk_Free"] + 0.002 + 0.7 * factors["mercado"]
+    result = atribuicao.regression(returns, factors)
+    assert result["mercado"] == pytest.approx(0.7) and result["alfa ao ano"] == pytest.approx(0.024)
+
+
+def test_limite_por_setor_e_quem_fica_na_folga_nao_sai():
+    def month(date, scores):
+        return pd.DataFrame({"date": pd.Timestamp(date), "ticker": [f"T{i:02d}" for i in range(12)],
+                             "CNPJ_CIA": [str(i) for i in range(12)], "volume_fin": 1.0, "score": scores,
+                             "setor": ["a"] * 6 + ["b"] * 6})
+    panel = pd.concat([month("2020-01-31", range(12, 0, -1)), month("2020-02-29", [1, *range(12, 1, -1)])])
+    free = backtest_carteira.capped_weights(panel, top_n=4, sector_cap=0.5)
+    assert (free.loc["2020-01-31"][["T00", "T01", "T06", "T07"]] == 0.25).all()
+    held = backtest_carteira.capped_weights(panel, top_n=4, sector_cap=0.5, buffer=12)
+    assert held.loc["2020-02-29", "T00"] == 0.25
+
+
+def test_entre_rebalanceamentos_a_carteira_e_mantida_sem_custo():
+    dates = pd.date_range("2020-01-31", periods=4, freq="ME")
+    panel = pd.DataFrame({"date": dates, "ticker": "A", "retorno": 0.01})
+    weights = pd.DataFrame({"A": [1.0]}, index=[dates[0]])
+    result = backtest_carteira.run(panel, weights, keep_between=True)
+    assert len(result) == 3 and result["giro"].tolist() == pytest.approx([1.0, 0.0, 0.0])
+
+
+def test_codigo_sem_ligacao_exata_usa_o_da_mesma_empresa():
+    manual = pd.DataFrame({"ticker": ["AAAA3"], "CNPJ_CIA": ["1"]})
+    fca = pd.DataFrame({"ticker": ["AAAA3", "BBBB4"], "CNPJ_CIA": ["9", "2"]})
+    out = universo_amplo.wide_ticker_map(["AAAA11", "AAAA3", "BBBB3", "CCCC3"], [manual, fca])
+    assert dict(zip(out.ticker, out.CNPJ_CIA)) == {"AAAA11": "1", "AAAA3": "1", "BBBB3": "2"}

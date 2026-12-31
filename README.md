@@ -83,6 +83,17 @@ O score completo tem o maior t do IC (3,2), mas rende menos que score + momentum
 
 **Dados complementares (ETL):** `coleta/10` baixa FRE, IPE, cadastro e COTAHIST; `coleta/11` limpa, valida e grava em `dados/processados/`.
 
+### Cada fator, a estrutura e a atribuição (notebooks 11 a 14)
+
+| Pergunta | Resposta |
+|---|---|
+| Qual fator funciona sozinho? | Só o momentum passa na regra até 2020, no índice (t = 2,6) e no universo amplo (t = 3,8) |
+| A forma de montar a carteira muda? | Quase nada no retorno; o rebalanceamento trimestral com folga reduz o giro de 42% para 8% ao mês |
+| E com mais ações? | Com cerca de 137 por mês, o momentum se confirma; 10 nomes perdem para o universo, 25 ficam acima sem significância |
+| Há alfa? | Não. Mercado e fatores do NEFIN explicam o retorno (todos os t do alfa abaixo de 1) |
+
+Regras em `docs/pre_registro_rodada_4.md`. Fatores: [NEFIN, FEA-USP](https://nefin.com.br/data/risk-factors/).
+
 ## Como funciona
 
 ```mermaid
@@ -109,11 +120,14 @@ aurum/                            cálculos (um arquivo por assunto)
   coleta_dados.py                 baixa FRE, IPE, cadastro e COTAHIST
   etl.py                          limpa, valida e grava os dados tratados
   score_completo.py               qualidade, valor, momentum e eventos
+  fatores.py                      cada fator sozinho, por quintis
+  universo_amplo.py               todas as ações com liquidez mínima
+  atribuicao.py                   regressão contra os fatores do NEFIN
   universo_historico.py           universo de cada época (cotações da B3)
   validacao_estatistica.py        IC, quintis, Sharpe, queda máxima
   backtest_carteira.py            simulação da carteira
 notebooks/
-  analise/        01 a 10         leia e rode nesta ordem, com as fórmulas
+  analise/        01 a 14         leia e rode nesta ordem, com as fórmulas
   coleta/         01 a 11         baixam os dados
   versao_antiga/  00 a 11         método anterior, só para consulta
 dados/
