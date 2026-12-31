@@ -31,6 +31,23 @@ No universo reconstruído de cada época (notebook 07, só preço, sem dividendo
 
 Limitações: o backtest do score usa a composição de hoje (viés de sobrevivência, medido no notebook 06); balanços reapresentados só valem a partir da entrega da última versão (o valor original não é usado).
 
+### Valor e momentum (notebook 08)
+
+Retorno ao ano, mesma base das tabelas acima. Pesos fixados antes de rodar.
+
+| Universo | Estratégia | Até 2020 | 2021 em diante |
+|---|---|---:|---:|
+| Lista de hoje | Score + momentum | 19,7% | 12,6% |
+| Lista de hoje | Score + valor + momentum | 14,3% | 14,7% |
+| Lista de hoje | Universo em pesos iguais | 15,5% | 6,9% |
+| Da época | Score + momentum | 6,2% | -3,5% |
+| Da época | Score + valor + momentum | 3,1% | -4,3% |
+| Da época | Universo em pesos iguais | 4,7% | -2,4% |
+
+**Momentum melhora o score; valor não se sustenta até 2020 e ficou de fora.** Nenhuma versão supera o universo com significância estatística (todos os t abaixo de 2).
+
+O número de ações vem do Formulário de Referência: baixe `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_AAAA.zip` (2011 em diante) para `dados/cvm/fre/`.
+
 ## Como funciona
 
 ```mermaid
@@ -49,11 +66,12 @@ aurum/                            cálculos (um arquivo por assunto)
   fundamentos_cvm.py              balanços, últimos 12 meses e indicadores
   montagem_painel.py              junta preço e balanço na data certa
   score_qualidade.py              nota de cada ação
+  fator_valor.py                  valor de mercado e indicadores de preço
   universo_historico.py           universo de cada época (cotações da B3)
   validacao_estatistica.py        IC, quintis, Sharpe, queda máxima
   backtest_carteira.py            simulação da carteira
 notebooks/
-  analise/        01 a 07         leia e rode nesta ordem, com as fórmulas
+  analise/        01 a 08         leia e rode nesta ordem, com as fórmulas
   coleta/         01 a 09         baixam os dados
   versao_antiga/  00 a 11         método anterior, só para consulta
 dados/

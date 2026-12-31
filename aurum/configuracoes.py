@@ -13,6 +13,7 @@ UNIVERSE_FILE = ROOT / "dados" / "universo" / "composicao_ibovespa.csv"
 EXTRA_PRICES_DIR = ROOT / "dados" / "precos_complementares"
 COTAHIST_DIR = ROOT / "dados" / "cotahist"
 # Correções do mapeamento automático e códigos de empresas que mudaram de nome ou saíram da bolsa.
+FRE_DIR = DATA_DIR / "cvm" / "fre"  # Formulário de Referência: número de ações
 CNPJ_FILE = ROOT / "dados" / "universo" / "cnpj_por_codigo.csv"
 BDR_SUFFIXES = ("31", "32", "33", "34", "35", "39")  # recibos de empresas estrangeiras
 
@@ -41,6 +42,11 @@ VOL_WINDOW = 63
 VOL_MIN_OBS = 30
 WINSOR = 0.01
 
+# Valor de mercado que muda muito mais do que o preço explica indica ações fora de sincronia
+# (desdobramento ou grupamento). Fica vazio; se o nível novo persistir, passa a ser aceito.
+CAP_JUMP = 0.5          # em log: aceita de 0,61x a 1,65x
+CAP_MAX_SUSPECT = 6     # meses
+
 # Pesos do score: métrica -> (peso, direção)
 WEIGHTS: dict[str, tuple[float, int]] = {
     "roic": (0.20, 1),
@@ -53,4 +59,11 @@ WEIGHTS: dict[str, tuple[float, int]] = {
     "volatilidade": (0.15, -1),
 }
 MIN_METRICS = 4
+
+# Momentum 12-1: retorno acumulado de 12 meses sem o mês mais recente (que tende a reverter).
+MOMENTUM_MONTHS = 12
+MOMENTUM_SKIP = 1
+# Pesos dos blocos, fixados antes de ver o resultado. Cada um é (peso, direção).
+BLOCKS_MOMENTUM: dict[str, tuple[float, int]] = {"score": (2 / 3, 1), "momentum": (1 / 3, 1)}
+BLOCKS_FACTORS: dict[str, tuple[float, int]] = {"score": (1 / 3, 1), "valor": (1 / 3, 1), "momentum": (1 / 3, 1)}
 MIN_METRICS_FINANCIAL = 3  # bancos só têm roe, margem líquida e volatilidade aplicáveis
