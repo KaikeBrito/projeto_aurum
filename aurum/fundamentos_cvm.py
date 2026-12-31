@@ -10,15 +10,18 @@ from . import configuracoes
 
 log = logging.getLogger(__name__)
 
-FLOWS = {"3.01": "receita", "3.05": "ebit", "3.11": "lucro"}
+FLOWS = {"3.01": "receita", "3.05": "ebit", "3.11": "lucro", "ctrl": "lucro_ctrl"}
 STOCKS = {
     "1": "ativo", "1.01": "ativo_circ", "1.01.01": "caixa", "2.01": "passivo_circ",
-    "2.01.04": "divida_cp", "2.02.01": "divida_lp", "2.03": "pl",
+    "2.01.04": "divida_cp", "2.02.01": "divida_lp", "2.03": "pl", "minor": "minoritarios",
 }
 # Bancos e seguradoras usam outro código para estas contas: identificamos pela descrição.
+# código -> (descrição da conta, nível no plano de contas)
 BY_NAME = {
-    "3.11": r"^Lucro(/| ou )Preju[ií]zo (L[ií]quido )?Consolidado do Per[ií]odo$",
-    "2.03": r"^Patrim[oô]nio L[ií]quido Consolidado$",
+    "3.11": (r"^Lucro(/| ou )Preju[ií]zo (L[ií]quido )?Consolidado do Per[ií]odo$", 1),
+    "2.03": (r"^Patrim[oô]nio L[ií]quido Consolidado$", 1),
+    "ctrl": (r"^Atribu[ií]do (a|aos) S[oó]cios da (Empresa )?Controladora$", 2),
+    "minor": (r"^Participa[çc][aã]o dos (Acionistas )?N[aã]o Controladores$", 2),
 }
 USECOLS = ["CNPJ_CIA", "VERSAO", "ESCALA_MOEDA", "ORDEM_EXERC", "DT_FIM_EXERC", "CD_CONTA", "DS_CONTA", "VL_CONTA"]
 
@@ -27,9 +30,9 @@ def _read(path, codes, flow: bool) -> pd.DataFrame:
     columns = USECOLS + (["DT_INI_EXERC"] if flow else [])
     frame = pd.read_csv(path, sep=";", encoding="latin1", usecols=columns, dtype={"CD_CONTA": str})
     frame = frame[frame["ORDEM_EXERC"] == "ÚLTIMO"].copy()
-    for code, pattern in BY_NAME.items():
+    for code, (pattern, level) in BY_NAME.items():
         if code in codes:
-            named = (frame["CD_CONTA"].str.count(r"\.") == 1) & frame["DS_CONTA"].str.match(pattern, case=False, na=False)
+            named = (frame["CD_CONTA"].str.count(r"\.") == level) & frame["DS_CONTA"].str.match(pattern, case=False, na=False)
             frame.loc[(frame["CD_CONTA"] == code) & ~named, "CD_CONTA"] = "outra"
             frame.loc[named, "CD_CONTA"] = code
     frame = frame[frame["CD_CONTA"].isin(codes)].copy()

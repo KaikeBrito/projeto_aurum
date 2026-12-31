@@ -38,15 +38,34 @@ Retorno ao ano, mesma base das tabelas acima. Pesos fixados antes de rodar.
 | Universo | Estratégia | Até 2020 | 2021 em diante |
 |---|---|---:|---:|
 | Lista de hoje | Score + momentum | 19,7% | 12,6% |
-| Lista de hoje | Score + valor + momentum | 14,3% | 14,7% |
+| Lista de hoje | Score + valor + momentum | 14,6% | 10,7% |
 | Lista de hoje | Universo em pesos iguais | 15,5% | 6,9% |
 | Da época | Score + momentum | 6,2% | -3,5% |
-| Da época | Score + valor + momentum | 3,1% | -4,3% |
+| Da época | Score + valor + momentum | 4,0% | -6,3% |
 | Da época | Universo em pesos iguais | 4,7% | -2,4% |
 
 **Momentum melhora o score; valor não se sustenta até 2020 e ficou de fora.** Nenhuma versão supera o universo com significância estatística (todos os t abaixo de 2).
 
 O número de ações vem do Formulário de Referência: baixe `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_AAAA.zip` (2011 em diante) para `dados/cvm/fre/`.
+
+### Com dividendos, setor, valor corrigido e eventos (notebook 09)
+
+Universo de cada época, retorno total, ao ano. Regras escritas antes em `docs/pre_registro_rodada_2.md`.
+
+| Estratégia | 2012–2026 | Até 2020 | 2021 em diante |
+|---|---:|---:|---:|
+| Score original | 5,4% | 6,7% | 3,7% |
+| Score + momentum | 7,7% | 10,0% | 4,5% |
+| Dentro do setor + momentum | 8,2% | 12,2% | 2,6% |
+| Score + valor corrigido + momentum | 6,1% | 8,4% | 2,8% |
+| Universo em pesos iguais | 5,7% | 8,0% | 2,3% |
+| Ibovespa | 6,5% | 7,0% | 5,9% |
+
+**Nenhuma diferença é distinguível do acaso** (os intervalos de 95% incluem zero). Comparar dentro do setor passou na regra até 2020, mas piorou depois. Eventos da CVM (atividade e recompra) não mostraram sinal. Os dividendos são uma aproximação (4,2% ao ano contra 5,0% do Yahoo).
+
+A prova que falta está em `acompanhamento/carteiras.csv`: carteiras registradas em 31/12/2026 para conferir daqui para a frente.
+
+Arquivos extras de dados.cvm.gov.br: `cad_cia_aberta.csv` em `dados/cvm/cadastro/` e `ipe_cia_aberta_AAAA.zip` em `dados/cvm/ipe/`.
 
 ## Como funciona
 
@@ -67,11 +86,15 @@ aurum/                            cálculos (um arquivo por assunto)
   montagem_painel.py              junta preço e balanço na data certa
   score_qualidade.py              nota de cada ação
   fator_valor.py                  valor de mercado e indicadores de preço
+  dividendos.py                   retorno total no universo de cada época
+  setor.py                        grupo setorial de cada empresa
+  eventos_ipe.py                  fatos relevantes e comunicados
+  acompanhamento.py               registro das carteiras daqui para a frente
   universo_historico.py           universo de cada época (cotações da B3)
   validacao_estatistica.py        IC, quintis, Sharpe, queda máxima
   backtest_carteira.py            simulação da carteira
 notebooks/
-  analise/        01 a 08         leia e rode nesta ordem, com as fórmulas
+  analise/        01 a 09         leia e rode nesta ordem, com as fórmulas
   coleta/         01 a 09         baixam os dados
   versao_antiga/  00 a 11         método anterior, só para consulta
 dados/

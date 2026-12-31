@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from aurum import backtest_carteira, fundamentos_cvm, montagem_painel, precos_mensais, score_qualidade, validacao_estatistica
-from aurum import fator_valor, universo_historico
+from aurum import acompanhamento, dividendos, eventos_ipe, fator_valor, universo_historico
 from aurum import validacao_estatistica as stats_aurum
 
 
@@ -234,3 +234,37 @@ def test_valor_de_mercado_fora_de_sincronia_com_o_preco_fica_vazio():
     value = pd.Series([1000.0, 20.0, 1100.0, 1100.0])  # no 2º mês as ações mudaram antes do preço
     result = fator_valor.drop_unsynced(panel, value)
     assert result.isna().tolist() == [False, True, False, False]
+
+
+def test_percentil_dentro_do_setor_e_setor_pequeno_usa_o_universo():
+    panel = pd.DataFrame({"date": "2020-01-31", "x": [1, 2, 3, 4, 100.0], "setor": ["a", "a", "a", "a", "b"]})
+    result = score_qualidade.percentile_by_date(panel, "x", 1, "setor")
+    assert result.tolist() == [12.5, 37.5, 62.5, 87.5, 90.0]
+
+
+def test_dividendo_entra_no_retorno_do_mes_certo():
+    panel = pd.DataFrame({"date": pd.to_datetime(["2020-01-31", "2020-02-29"]), "ticker": "A", "CNPJ_CIA": "1",
+                          "retorno": [0.0, 0.0]})
+    table = pd.DataFrame({"CNPJ_CIA": ["1"], "ano": [2020], "dividendos": [12.0]})
+    out = dividendos.add_dividends(panel, table, pd.Series([100.0, 100.0]))
+    assert out["retorno"].tolist() == pytest.approx([0.01, 0.01])
+    member = dividendos.with_next_return(panel.iloc[[0]], out)
+    assert member["retorno_futuro"].iloc[0] == pytest.approx(0.01)
+
+
+def test_evento_do_ultimo_dia_do_mes_so_vale_no_mes_seguinte():
+    events = pd.DataFrame({"CNPJ_CIA": "1", "entrega": pd.to_datetime(["2019-01-02", "2020-01-31"]),
+                           "Assunto": ["outro", "Programa de recompra"]})
+    panel = pd.DataFrame({"date": pd.to_datetime(["2020-01-31", "2020-02-29"]), "CNPJ_CIA": "1"})
+    assert eventos_ipe.event_signals(panel, events)["recompra"].tolist() == [0.0, 1.0]
+
+
+def test_carteira_registrada_nao_e_reescrita(tmp_path):
+    def panel(first):
+        return pd.DataFrame({"date": pd.Timestamp("2020-01-31"), "ticker": [f"T{i}" for i in range(12)],
+                             "CNPJ_CIA": [str(i) for i in range(12)], "volume_fin": 1.0,
+                             "score": [first] + list(range(1, 12))})
+    path = tmp_path / "c.csv"
+    before = acompanhamento.record({"x": panel(100)}, path, "2020-02-01")
+    after = acompanhamento.record({"x": panel(-100)}, path, "2020-03-01")
+    pd.testing.assert_frame_equal(before.reset_index(drop=True), after.reset_index(drop=True))
