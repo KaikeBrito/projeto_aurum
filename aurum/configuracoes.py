@@ -47,6 +47,12 @@ WINSOR = 0.01
 CAP_JUMP = 0.5          # em log: aceita de 0,61x a 1,65x
 CAP_MAX_SUSPECT = 6     # meses
 
+SECTOR_FILE = DATA_DIR / "cvm" / "cadastro" / "cad_cia_aberta.csv"
+IPE_DIR = DATA_DIR / "cvm" / "ipe"  # documentos eventuais (fatos relevantes e comunicados)
+TRACKING_FILE = ROOT / "acompanhamento" / "carteiras.csv"
+MIN_SECTOR = 4            # nomes mínimos para comparar dentro do setor
+MAX_DIVIDEND_YIELD = 0.25  # ao ano; acima disso é tratado como erro de dado
+
 # Pesos do score: métrica -> (peso, direção)
 WEIGHTS: dict[str, tuple[float, int]] = {
     "roic": (0.20, 1),

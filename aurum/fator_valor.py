@@ -34,6 +34,21 @@ def read_fre(folder: Path = configuracoes.FRE_DIR) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def treasury_ratio(base: Path = configuracoes.DATA_DIR / "cvm" / "unzipped") -> pd.DataFrame:
+    """Fração das ações em tesouraria (só existe de 2020 em diante). É uma razão, não depende da escala."""
+    files = sorted(base.glob("*/*composicao_capital*.csv"))
+    data = pd.concat([pd.read_csv(f, sep=";", encoding="latin1") for f in files], ignore_index=True)
+    total = data["QT_ACAO_TOTAL_CAP_INTEGR"]
+    ratio = data["QT_ACAO_TOTAL_TESOURO"] / total.where(total > 0)
+    out = pd.DataFrame({
+        "CNPJ_CIA": data["CNPJ_CIA"].str.replace(r"\D", "", regex=True).str.zfill(14),
+        # sem data de entrega neste arquivo: vale 90 dias depois da referência
+        "conhecido_em": pd.to_datetime(data["DT_REFER"]) + pd.Timedelta(days=90),
+        "tesouraria": ratio,
+    })
+    return out[out["tesouraria"].between(0, 0.3)].sort_values("conhecido_em").reset_index(drop=True)
+
+
 def share_history(raw: pd.DataFrame) -> pd.DataFrame:
     """Uma linha por (empresa, data em que passou a ser conhecido, ações ON, ações PN).
 
@@ -108,7 +123,16 @@ def drop_unsynced(panel: pd.DataFrame, value: pd.Series) -> pd.Series:
     return out
 
 
-def add_value(panel: pd.DataFrame, quotes: pd.DataFrame, shares: pd.DataFrame) -> pd.DataFrame:
+def net_of_treasury(panel: pd.DataFrame, value: pd.Series, treasury: pd.DataFrame) -> pd.Series:
+    keys = panel[["date", "CNPJ_CIA"]].assign(date=panel["date"].astype("datetime64[ns]"), linha=range(len(panel)))
+    merged = pd.merge_asof(keys.sort_values("date"),
+                           treasury.assign(conhecido_em=treasury["conhecido_em"].astype("datetime64[ns]")),
+                           left_on="date", right_on="conhecido_em", by="CNPJ_CIA").sort_values("linha")
+    return value * (1 - merged["tesouraria"].fillna(0).to_numpy())
+
+
+def add_value(panel: pd.DataFrame, quotes: pd.DataFrame, shares: pd.DataFrame,
+              treasury: pd.DataFrame | None = None) -> pd.DataFrame:
     """Acrescenta valor de mercado, os três retornos sobre preço e a coluna `valor` (0 a 100).
 
     `valor` é a média dos percentis disponíveis na data. Prejuízo fica no fim da fila.
@@ -116,11 +140,19 @@ def add_value(panel: pd.DataFrame, quotes: pd.DataFrame, shares: pd.DataFrame) -
     """
     out = panel.copy()
     out["valor_mercado"] = drop_unsynced(out, market_value(out, quotes, shares))
+    if treasury is not None:
+        out["valor_mercado"] = net_of_treasury(out, out["valor_mercado"], treasury)
     fresh = (out["date"] - out["dt_fim"]).dt.days <= configuracoes.MAX_FILING_AGE_DAYS
     cap = out["valor_mercado"].where(fresh)
     ev = cap + out["divida_cp"].fillna(0) + out["divida_lp"].fillna(0) - out["caixa"].fillna(0)
-    out["lucro_preco"] = out["lucro_ttm"] / cap
-    out["patrimonio_preco"] = out["pl"] / cap
+    # só a parte dos sócios da empresa: o valor de mercado não inclui os minoritários das controladas
+    profit = out["lucro_ttm"]
+    if "lucro_ctrl_ttm" in out:  # há quem preencha zero na linha do controlador: aí vale o consolidado
+        filled = out["lucro_ctrl_ttm"].notna() & (out["lucro_ctrl_ttm"] != 0)
+        profit = out["lucro_ctrl_ttm"].where(filled, profit)
+    equity = out["pl"] - (out["minoritarios"].fillna(0) if "minoritarios" in out else 0)
+    out["lucro_preco"] = profit / cap
+    out["patrimonio_preco"] = equity / cap
     out["ebit_ev"] = (out["ebit_ttm"] / ev.where(ev > 0)).where(~out["financeira"].fillna(False).astype(bool))
     parts = pd.DataFrame({y: score_qualidade.percentile_by_date(out, y) for y in YIELDS})
     out["valor"] = parts.mean(axis=1)

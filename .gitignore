@@ -76,3 +76,6 @@ dados/precos_complementares/
 dados/cvm/zip/*_2026.zip
 
 dados/cvm/fre/
+!acompanhamento/*.csv
+dados/cvm/ipe/
+dados/cvm/cadastro/

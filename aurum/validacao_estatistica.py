@@ -82,3 +82,19 @@ def performance(returns: pd.Series, benchmark: pd.Series | None = None,
             t_excesso=active.mean() / active.std() * np.sqrt(len(active)) if te > 0 else np.nan,
         )
     return {key: float(value) for key, value in result.items()}
+
+
+def bootstrap_difference(a: pd.Series, b: pd.Series, block: int = MONTHS, draws: int = 5000,
+                         seed: int = 0) -> dict[str, float]:
+    """Diferença média anual (a - b) e intervalo de 95% por bootstrap em blocos.
+
+    Sorteia blocos de meses seguidos, para preservar a dependência no tempo.
+    Se o intervalo inclui zero, a diferença pode ser acaso.
+    """
+    d = (a - b).dropna().to_numpy()
+    rng = np.random.default_rng(seed)
+    blocks = int(np.ceil(len(d) / block))
+    starts = rng.integers(0, len(d), size=(draws, blocks))
+    sample = d[(starts[..., None] + np.arange(block)) % len(d)].reshape(draws, -1)[:, :len(d)]
+    low, high = np.percentile(sample.mean(axis=1) * MONTHS, [2.5, 97.5])
+    return {"diferenca_ao_ano": d.mean() * MONTHS, "ic95_min": low, "ic95_max": high}

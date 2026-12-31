@@ -7,7 +7,8 @@ import pandas as pd
 from . import configuracoes
 
 
-def percentile_by_date(panel: pd.DataFrame, column: str, direction: int = 1) -> pd.Series:
+def percentile_by_date(panel: pd.DataFrame, column: str, direction: int = 1,
+                       group: str | None = None) -> pd.Series:
     """Posição percentual (0 a 100) entre as empresas da mesma data.
 
     s = 100 * (posto - 0,5) / N. Com direction=-1, menor valor recebe nota maior.
@@ -15,7 +16,13 @@ def percentile_by_date(panel: pd.DataFrame, column: str, direction: int = 1) -> 
     """
     values = panel[column] * direction
     grouped = values.groupby(panel["date"])
-    return 100 * (grouped.rank() - 0.5) / grouped.transform("count")
+    result = 100 * (grouped.rank() - 0.5) / grouped.transform("count")
+    if group is None:
+        return result
+    # dentro do setor; com menos de MIN_SECTOR nomes na data, vale a posição no universo todo
+    inside = values.groupby([panel["date"], panel[group]])
+    count = inside.transform("count")
+    return (100 * (inside.rank() - 0.5) / count).where(count >= configuracoes.MIN_SECTOR, result)
 
 
 def zscore_by_date(panel: pd.DataFrame, column: str, limit: float = configuracoes.WINSOR) -> pd.Series:
@@ -29,7 +36,7 @@ def zscore_by_date(panel: pd.DataFrame, column: str, limit: float = configuracoe
 
 
 def score(panel: pd.DataFrame, weights: dict[str, tuple[float, int]] | None = None,
-          min_metrics: int = configuracoes.MIN_METRICS) -> pd.DataFrame:
+          min_metrics: int = configuracoes.MIN_METRICS, group: str | None = None) -> pd.DataFrame:
     """Score = soma(peso * percentil) / soma(pesos presentes).
 
     Métrica ausente não vira 50: o peso é redistribuído entre as que existem.
@@ -38,7 +45,7 @@ def score(panel: pd.DataFrame, weights: dict[str, tuple[float, int]] | None = No
     """
     weights = weights or configuracoes.WEIGHTS
     out = panel.copy()
-    parts = pd.DataFrame({m: percentile_by_date(out, m, d) for m, (_, d) in weights.items()})
+    parts = pd.DataFrame({m: percentile_by_date(out, m, d, group) for m, (_, d) in weights.items()})
     w = pd.Series({m: weight for m, (weight, _) in weights.items()})
     available = parts.notna()
     total = available.mul(w).sum(axis=1)
