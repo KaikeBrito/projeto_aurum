@@ -132,7 +132,7 @@ def net_of_treasury(panel: pd.DataFrame, value: pd.Series, treasury: pd.DataFram
 
 
 def add_value(panel: pd.DataFrame, quotes: pd.DataFrame, shares: pd.DataFrame,
-              treasury: pd.DataFrame | None = None) -> pd.DataFrame:
+              treasury: pd.DataFrame | None = None, group: str | None = None) -> pd.DataFrame:
     """Acrescenta valor de mercado, os três retornos sobre preço e a coluna `valor` (0 a 100).
 
     `valor` é a média dos percentis disponíveis na data. Prejuízo fica no fim da fila.
@@ -154,6 +154,6 @@ def add_value(panel: pd.DataFrame, quotes: pd.DataFrame, shares: pd.DataFrame,
     out["lucro_preco"] = profit / cap
     out["patrimonio_preco"] = equity / cap
     out["ebit_ev"] = (out["ebit_ttm"] / ev.where(ev > 0)).where(~out["financeira"].fillna(False).astype(bool))
-    parts = pd.DataFrame({y: score_qualidade.percentile_by_date(out, y) for y in YIELDS})
+    parts = pd.DataFrame({y: score_qualidade.percentile_by_date(out, y, group=group) for y in YIELDS})
     out["valor"] = parts.mean(axis=1)
     return out

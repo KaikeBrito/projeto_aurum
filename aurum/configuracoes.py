@@ -53,6 +53,13 @@ TRACKING_FILE = ROOT / "acompanhamento" / "carteiras.csv"
 MIN_SECTOR = 4            # nomes mínimos para comparar dentro do setor
 MAX_DIVIDEND_YIELD = 0.25  # ao ano; acima disso é tratado como erro de dado
 
+PROCESSED_DIR = DATA_DIR / "processados"  # saída do tratamento (ETL)
+COMPLEMENTARY_TICKERS = ["ALOS3", "CXSE3", "VIVA3"]  # vieram vazios no download de preços original
+
+# Score completo, pesos fixados antes de ver o resultado (docs/pre_registro_rodada_3.md)
+BLOCKS_COMPLETE: dict[str, tuple[float, int]] = {
+    "qualidade": (0.30, 1), "valor": (0.30, 1), "momentum": (0.30, 1), "recompra": (0.10, 1)}
+
 # Pesos do score: métrica -> (peso, direção)
 WEIGHTS: dict[str, tuple[float, int]] = {
     "roic": (0.20, 1),

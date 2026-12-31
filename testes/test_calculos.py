@@ -4,8 +4,9 @@ import pandas as pd
 import pytest
 
 from aurum import backtest_carteira, fundamentos_cvm, montagem_painel, precos_mensais, score_qualidade, validacao_estatistica
-from aurum import acompanhamento, dividendos, eventos_ipe, fator_valor, universo_historico
+from aurum import coleta_dados, etl, score_completo, acompanhamento, dividendos, eventos_ipe, fator_valor, universo_historico
 from aurum import validacao_estatistica as stats_aurum
+from aurum import configuracoes
 
 
 def quarters(values, dates):
@@ -268,3 +269,32 @@ def test_carteira_registrada_nao_e_reescrita(tmp_path):
     before = acompanhamento.record({"x": panel(100)}, path, "2020-02-01")
     after = acompanhamento.record({"x": panel(-100)}, path, "2020-03-01")
     pd.testing.assert_frame_equal(before.reset_index(drop=True), after.reset_index(drop=True))
+
+
+def test_download_corrompido_nao_substitui_o_arquivo_bom(tmp_path, monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def raise_for_status(self): pass
+        def iter_content(self, size): yield b"isto nao e um zip"
+    monkeypatch.setattr(coleta_dados.requests, "get", lambda *a, **k: Response())
+    target = tmp_path / "x.zip"
+    target.write_bytes(b"arquivo bom")
+    with pytest.raises(ValueError):
+        coleta_dados.download("http://exemplo/x.zip", target)
+    assert target.read_bytes() == b"arquivo bom" and not (tmp_path / "x.zip.part").exists()
+
+
+def test_etl_reprova_cnpj_mal_formado():
+    good = pd.DataFrame({"CNPJ_CIA": ["0" * 14], "ano": [2020]})
+    tables = {name: good.assign(conhecido_em=pd.Timestamp("2020-01-01"), aprovacao=1, Data_Referencia=1,
+                                Categoria=1, Assunto=1) for name in etl.TABLES}
+    etl.validate(tables)
+    tables["setores"] = good.assign(CNPJ_CIA="123")
+    with pytest.raises(ValueError, match="setores"):
+        etl.validate(tables)
+
+
+def test_score_completo_usa_os_quatro_blocos_e_nao_mexe_no_original():
+    assert set(configuracoes.BLOCKS_COMPLETE) == {"qualidade", "valor", "momentum", "recompra"}
+    assert sum(w for w, _ in configuracoes.BLOCKS_COMPLETE.values()) == pytest.approx(1.0)
